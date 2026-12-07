@@ -1,0 +1,8 @@
+ollama>=0.4
+pandas>=2.0
+pyyaml>=6.0
+tqdm>=4.66
+# analysis (step 4)
+scipy>=1.11
+statsmodels>=0.14
+matplotlib>=3.8

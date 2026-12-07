@@ -1,0 +1,12 @@
+# Private data (quotes from Snyder & Swann, 1978): never commit
+data/local/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+.vscode/

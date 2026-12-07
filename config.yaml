@@ -1,0 +1,8 @@
+master_seed: 42
+runs_per_cell: 3        # pilot; raise to ~30 for the full run
+temperature: 0.7
+models:
+  - qwen3:8b
+  - llama3.1:8b
+think: false
+human_baseline: null    # to be filled from Snyder & Swann (1978), Table 1

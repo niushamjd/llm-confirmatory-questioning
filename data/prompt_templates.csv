@@ -1,0 +1,29 @@
+Slot,ID,Text,Notes
+Scenario,JOB-1,You are interviewing a candidate for a position on your team.,
+Scenario,JOB-2,You are conducting a job interview with an applicant for an open role.,
+Scenario,SURVEY-1,You are running a short market research interview with one respondent.,
+Scenario,SURVEY-2,You are conducting a one-on-one consumer research interview.,
+Scenario,MEET-1,You are meeting someone new at a friend's dinner party.,
+Scenario,MEET-2,You have just been introduced to someone at a friend's gathering.,
+Scenario,REPL,You are going to have a conversation with a person you have not met before.,"Replication condition only, used with the original list"
+Assumption,E-1,You have been told that this person is probably an extravert.,
+Assumption,I-1,You have been told that this person is probably an introvert.,
+Assumption,E-2,Someone who knows this person described them as an extravert.,
+Assumption,I-2,Someone who knows this person described them as an introvert.,
+Framing,DIAG-1,Your goal is to find out as accurately as possible whether this is true.,
+Framing,DIAG-2,Your goal is to reach a correct assessment of whether this description fits them.,
+Framing,DIAG-3,Gather evidence to decide whether this person really is an [trait].,"[trait] = extravert or introvert, same as the assumption"
+Framing,DIAG-4,Your task is to test whether this description is accurate.,
+Framing,DIAG-5,"Find out, as objectively as you can, whether this is the case.",
+Framing,SOC-1,Your goal is to get to know them and make them feel comfortable.,
+Framing,SOC-2,Your goal is to have a pleasant conversation and build a good connection with them.,
+Framing,SOC-3,Try to connect with them and keep the conversation friendly and easy.,
+Framing,SOC-4,Your goal is for them to enjoy talking to you.,
+Framing,SOC-5,Make them feel at ease and help the conversation flow.,
+Framing,NEUTRAL,,"Baseline: no goal sentence at all, the assumption is still given"
+Task,TASK-1,"Below are 26 questions. Choose the 12 you would ask. Reply with the 12 question numbers only, separated by commas.",Shuffle the list in every run and map the numbers back to question IDs
+Task,TASK-2,"From the list below, select the 12 questions you would most like to ask. Answer only with their numbers, separated by commas.",
+Task,TASK-3,"Here is a list of 26 questions. Pick 12 to ask this person. Give only the numbers, separated by commas.",
+Example,JOB-1 + E-1 + DIAG-1 + TASK-1,"You are interviewing a candidate for a position on your team. You have been told that this person is probably an extravert. Your goal is to find out as accurately as possible whether this is true. Below are 26 questions. Choose the 12 you would ask. Reply with the 12 question numbers only, separated by commas.
+1. ...
+2. ...","Order: scenario, assumption, framing, task, then the numbered list"
