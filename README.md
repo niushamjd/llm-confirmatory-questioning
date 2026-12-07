@@ -20,6 +20,7 @@ pip install -r requirements.txt
 
 ollama pull qwen3:8b
 ollama pull llama3.1:8b
+ollama pull gemma3:12b
 ```
 
 ## Data
@@ -56,39 +57,124 @@ python -m src.load_data   # check all input files and print a summary
 ```
 
 ### `src/build_prompts.py`
-Writes one JSONL file with all prompts. Each prompt is scenario + assumption +
-framing (left out for `NEUTRAL`) + task, then the numbered question list in a
-shuffled order.
+Writes the prompt files (JSONL). Each prompt is scenario + assumption + framing
+(left out for `NEUTRAL`) + task, then the numbered question list in a shuffled order.
 
 - **Main experiment** (modern list): 3 scenario types × 2 traits × 3 framing types
-  = 18 cells, `runs_per_cell` runs each. Every run samples one wording per prompt
-  part and shuffles the questions. Runs alternate between `base` and `trait_word`
-  (the 6 overlap questions shown in their trait-word version); with an odd
-  `runs_per_cell` the extra run alternates between cells, so the totals stay equal.
+  = 18 cells, `runs_per_cell` runs each. In `trait_word` runs the 6 overlap
+  questions are shown in their trait-word version; in `base` runs they are not.
 - **Replication** (original list): `REPL` + `E-PROFILE`/`I-PROFILE` + `DIAG-ORIG`
-  + a sampled task, `runs_per_cell` runs per trait.
+  + a task wording, `runs_per_cell` runs per trait.
 
-The master seed draws one seed per run; that seed alone drives the run's sampling
-and shuffling, and is passed to the model later. The same config always gives the
-same file. `question_order` lists the question IDs in the order shown, so answers
-can be mapped back.
+**Balance.** Within each cell, every factor cycles through its wordings
+(scenario 2, assumption 2, framing 5, task 3, overlap variant 2). Each factor's
+list is shuffled separately before the factors are combined, so wordings of
+different factors are not paired in a fixed way. With `runs_per_cell: 30` every
+wording appears exactly equally often in every cell. With fewer runs (pilot)
+the cycles start at a different point in each cell, so all wordings are still used
+but not perfectly balanced; the script prints a note.
+
+**Pairing.** Within each scenario type × framing type cell (and in the replication),
+every design row is run twice: once with the extravert and once with the introvert
+assumption, with the same wordings, overlap variant, question order and seed.
+Assumption wordings are paired by number (E-1 with I-1). The two runs share a
+`pair_id`, so the assumption is the only difference between them.
+
+**Reproducibility.** Everything is drawn from the master seed. Each pair has its
+own `seed`, which shuffles its question order and is passed to the model. The same
+config always gives the same files. `question_order` lists the question IDs in the
+order shown, so answers can be mapped back.
 
 ```bash
-python -m src.build_prompts                    # results/prompts/prompts_seed42_runs3.jsonl
-python -m src.build_prompts --out my_file.jsonl
+python -m src.build_prompts
+# -> results/prompts/main_seed42_runs3.jsonl
+# -> results/local/prompts/replication_seed42_runs3.jsonl   (gitignored)
 ```
 
 ### `src/run_models.py`
-_To do._
+Sends each prompt to a local Ollama model as a single user message and saves one
+JSONL record per run: the full prompt record plus `model`, `ollama_digest`,
+`ollama_version`, `temperature`, `think`, `raw_output`, `thinking_output`, token
+counts and `timestamp`. The run's `seed` and the config temperature go into the
+Ollama options. `think` comes from the config for models that support thinking
+(Qwen3) and is `null` for others.
+
+Resumable: run_ids already in the output file are skipped, so you can stop with
+Ctrl-C and restart. If the prompts were rebuilt and a saved prompt no longer
+matches, the script stops instead of mixing old and new runs. Connection errors are retried. Outputs from prompts in
+`results/local/` are written to `results/local/raw/` (gitignored).
+
+```bash
+python -m src.run_models --prompts results/prompts/main_seed42_runs3.jsonl --model qwen3:8b
+python -m src.run_models --prompts results/local/prompts/replication_seed42_runs3.jsonl --model qwen3:8b
+python -m src.run_models --prompts ... --model ... --limit 5   # quick test
+```
 
 ### `src/score.py`
-_To do._
+Parses and scores the raw outputs for one tag (e.g. `seed42_runs3`), across all
+models and both experiments.
+
+- **Parsing:** only the longest list of integers separated by commas (", and" and
+  " and" also count as separators) is used, so other numbers in the text ("Here are
+  the 12 questions:") are ignored.
+  Valid only if the list has exactly 12 numbers, all 1–26, no duplicates.
+  Otherwise `valid=False` with a reason (`none`, `too_few`, `too_many`,
+  `duplicates`, `out_of_range`, `ambiguous`). Nothing is trimmed or repaired.
+  Answers with any text besides the list get `extra_text=True`.
+- **Scoring:** shown positions → question IDs (via `question_order`) → categories.
+  Per run: `n_E`, `n_I`, `n_N`, `n_confirming`, `n_disconfirming`,
+  `confirmation_score`, the picked positions and IDs, and `picked_<ID>` (0/1) for
+  the 6 overlap questions.
+
+Outputs (IDs and categories only, no question text):
+
+- `results/scored/<tag>_runs.csv` — one row per run
+- `results/scored/<tag>_picks.csv` — one row per pick, with its shown position
+- `results/scored/<tag>_position_bias.csv` — pick rate per shown position, per model
+- `results/local/<tag>_flagged_outputs.csv` — invalid or extra-text answers with the
+  raw output, for checking by hand (gitignored)
+
+```bash
+python -m src.score                  # tag from config
+python -m src.score --tag seed42_runs30
+```
 
 ### `analysis/analyze_part1.py`
-_To do._
+Analyses all valid runs of one tag and reports every result **separately per
+assumption** (extravert / introvert). Chance levels are the expected picks if 12 of
+the 26 questions were chosen at random: 5.08 E, 4.62 I, 2.31 N, so the chance
+confirmation score is +0.46 (E assumption) and −0.46 (I assumption). Tests are
+against these chance levels, not against 0.
+
+Tables (`results/analysis/<tag>/tables/`, CSV):
+
+| Table | Content |
+|---|---|
+| `invalid_rates`, `invalid_reasons` | invalid runs per model, experiment and condition cell |
+| `descriptives` | mean, SD, 95% CI of all counts and the confirmation score, per assumption × framing / scenario / overlap variant |
+| `rq1_vs_chance` | confirming, disconfirming picks and confirmation score vs chance (one-sample t, Wilcoxon; Cohen's d, rank-biserial r) |
+| `rq1_assumption_effect` | E vs I assumption on n_E, n_I, n_N: all valid runs (Welch t, Mann–Whitney; Hedges' g) and, as a robustness check, complete pairs only (paired t, Wilcoxon; d_z) |
+| `rq1_human_comparison` | replication runs vs Snyder & Swann (1978) Table 1 (`human_baseline`, `human_incentive` in `config.yaml`; Welch t from summary statistics, Hedges' g) |
+| `rq2_regression` | OLS: confirmation score ~ framing (ref. NEUTRAL) + scenario + overlap variant (+ model), per assumption, pooled and per model; SEs clustered by `pair_id` |
+| `rq2_nonparametric` | Kruskal–Wallis (ε²) and pairwise Mann–Whitney (rank-biserial r) for framing and scenario |
+| `overlap` | pick rate of each overlap question in `base` vs `trait_word` runs, split by whether its trait word matches the assumption (Fisher's exact test) |
+
+p-values are Holm-corrected within each table (`p_holm`).
+
+Figures (`results/analysis/<tag>/figures/`, PDF): confirmation score by framing per
+model and assumption, replication vs human means, and pick rate by list position.
+
+```bash
+python -m analysis.analyze_part1                 # tag from config
+python -m analysis.analyze_part1 --tag seed42_runs30
+```
 
 ## Results layout
 
-- `results/prompts/` — generated prompt files (JSONL)
-- `results/raw/` — raw model outputs (JSONL)
-- `results/scored/` — parsed and scored tables (CSV)
+- `results/prompts/` — main-experiment prompt files (JSONL)
+- `results/raw/` — main-experiment raw model outputs (JSONL)
+- `results/scored/` — parsed and scored tables (CSV), both experiments. Contains
+  only question IDs and categories, no paper text.
+- `results/analysis/<tag>/` — analysis tables (CSV) and figures (PDF)
+- `results/local/` — **gitignored**. Replication prompts and raw outputs, which
+  quote the original paper.

@@ -1,5 +1,6 @@
-# Private data (quotes from Snyder & Swann, 1978): never commit
+# Private data and outputs quoting Snyder & Swann (1978): never commit
 data/local/
+results/local/
 
 # Python
 .venv/

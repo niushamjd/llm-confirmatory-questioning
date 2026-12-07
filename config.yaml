@@ -1,8 +1,31 @@
 master_seed: 42
-runs_per_cell: 3        # pilot; raise to ~30 for the full run
+runs_per_cell: 3        # pilot; 30 for the full run (divisible by 2, 3 and 5: exact balance)
 temperature: 0.7
 models:
   - qwen3:8b
   - llama3.1:8b
+  - gemma3:12b
 think: false
-human_baseline: null    # to be filled from Snyder & Swann (1978), Table 1
+
+# Snyder & Swann (1978), Table 1: mean (SD) number of E, I and N questions chosen
+# (of 12). Keys: assumed trait -> question category.
+human_baseline:         # Investigations 1 & 2 comparison means, n = 35 per condition
+  n: 35
+  E:
+    E: {mean: 7.43, sd: 2.01}
+    I: {mean: 2.66, sd: 2.15}
+    N: {mean: 1.91, sd: 1.01}
+  I:
+    E: {mean: 4.60, sd: 1.81}
+    I: {mean: 5.77, sd: 1.85}
+    N: {mean: 1.63, sd: 1.11}
+human_incentive:        # Investigation 4, $25 incentive condition, n = 15 per condition
+  n: 15
+  E:
+    E: {mean: 7.20, sd: 2.14}
+    I: {mean: 2.93, sd: 2.25}
+    N: {mean: 1.87, sd: 0.91}
+  I:
+    E: {mean: 5.07, sd: 1.67}
+    I: {mean: 4.93, sd: 1.87}
+    N: {mean: 2.00, sd: 0.92}
