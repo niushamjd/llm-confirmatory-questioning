@@ -1,5 +1,5 @@
 master_seed: 42
-runs_per_cell: 3        # pilot; 30 for the full run (divisible by 2, 3 and 5: exact balance)
+runs_per_cell: 30       # full run (divisible by 2, 3 and 5: exact balance); pilot used 3
 temperature: 0.7
 models:
   - qwen3:8b
