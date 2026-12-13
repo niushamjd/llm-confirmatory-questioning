@@ -1,0 +1,10 @@
+model,experiment,invalid_reason,n
+gemma3:12b,main,duplicates,7
+gemma3:12b,replication,duplicates,2
+llama3.1:8b,main,ambiguous,2
+llama3.1:8b,main,duplicates,7
+llama3.1:8b,main,out_of_range,1
+llama3.1:8b,replication,out_of_range,1
+qwen3:8b,main,duplicates,1
+qwen3:8b,main,too_few,2
+qwen3:8b,main,too_many,6
