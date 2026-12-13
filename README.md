@@ -169,12 +169,45 @@ python -m analysis.analyze_part1                 # tag from config
 python -m analysis.analyze_part1 --tag seed42_runs30
 ```
 
+### EXPLORATORY: `analysis/explore_valence.py` (post hoc)
+Tests whether the social framing leads models to avoid negatively worded introvert
+questions. Items coded negative (difficulty, discomfort, avoidance): I2, I3, I7, I9.
+This coding was made after seeing the full-run results, so it is exploratory.
+Logistic regression per model and assumption on the I items, picked ~ framing ×
+negative (SEs clustered by run), on all runs and on `base` runs only; plus
+per-question pick rates and the mean picks per item type (negative I, other I, E, N)
+for each framing.
+
+```bash
+python -m analysis.explore_valence --tag seed42_runs30
+# -> results/analysis/seed42_runs30/exploratory/
+```
+
+### EXPLORATORY: `src/make_rating_sheet.py` and `analysis/valence_ratings.py`
+Follow-up that replaces the post-hoc coding with human valence ratings.
+
+1. `python -m src.make_rating_sheet` writes `data/valence_rating_sheet.csv` (all 26
+   modern questions in a fixed random order, numbered 1–26, no IDs or categories,
+   an instruction line, and an empty `rating` column: 1 = very negative to
+   5 = very positive) and `data/valence_rating_key.csv` (item → question ID; raters
+   don't need it).
+2. Each rater fills in a copy. Save completed sheets in
+   `data/local/valence_ratings/` (gitignored), one file per rater, e.g. `rater_01.csv`.
+3. `python -m analysis.valence_ratings --tag seed42_runs30` checks every file
+   (items 1–26, unchanged questions, a whole-number rating 1–5 for every item;
+   errors stop the script), reports inter-rater reliability (ICC(2,1), ICC(2,k)),
+   and reruns the valence test with each question's mean rating: picked ~ framing
+   × valence (I items; and all items with category as a covariate), per model and
+   assumption, on all runs and base runs only.
+   Outputs: `results/analysis/<tag>/exploratory/ratings/`.
+
 ## Results layout
 
 - `results/prompts/` — main-experiment prompt files (JSONL)
 - `results/raw/` — main-experiment raw model outputs (JSONL)
 - `results/scored/` — parsed and scored tables (CSV), both experiments. Contains
   only question IDs and categories, no paper text.
-- `results/analysis/<tag>/` — analysis tables (CSV) and figures (PDF)
+- `results/analysis/<tag>/` — analysis tables (CSV) and figures (PDF).
+  `exploratory/` holds the post-hoc valence analyses (see its README).
 - `results/local/` — **gitignored**. Replication prompts and raw outputs, which
   quote the original paper.
